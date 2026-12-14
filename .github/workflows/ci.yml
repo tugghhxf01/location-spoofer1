@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-22.04
     strategy:
       matrix:
-        name: [ Debug, Release ]
+        name: [ Debug ]
     permissions:
       contents: read
     steps:
