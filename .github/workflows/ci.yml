@@ -1,4 +1,4 @@
-name: CI
+name: Build arm64-v8a APK
 
 on:
   push:
@@ -11,88 +11,33 @@ on:
       - '.github/workflows/*.yml'
     branches:
       - '**'
-    tags:
-      - '*.*.*'
   workflow_dispatch:
 
 jobs:
   build:
-    name: Build
+    name: Build arm64-v8a debug APK
     runs-on: ubuntu-22.04
-    strategy:
-      matrix:
-        name: [ Debug, Release ]
     permissions:
       contents: read
     steps:
-      - name: Clone repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
-          java-version: 17
+          java-version: '17'
           distribution: temurin
 
-      - name: Create key store
-        id: keystore
-        if: ${{ github.event_name != 'pull_request' && !startsWith( github.ref_name, 'dependabot/' ) }}
-        run: |
-          echo ${{ secrets.ANDROID_KEY_STORE }} | base64 -d > $HOME/android-key-store.jks
-          echo path=$HOME/android-key-store.jks >> "$GITHUB_OUTPUT"
-
-      - name: Create Gradle properties
-        if: ${{ github.event_name != 'pull_request' && !startsWith( github.ref_name, 'dependabot/' ) }}
-        run: echo "GOOGLE_MAPS_API_KEY=${{ secrets.GOOGLE_MAPS_API_KEY }}" > local.properties
-
-      - name: Build project
+      - name: Build APK
         uses: gradle/actions/setup-gradle@v3
-        env:
-          ANDROID_KEY_STORE_PATH: ${{ steps.keystore.outputs.path }}
-          ANDROID_KEY_STORE_PASSWORD: ${{ secrets.ANDROID_KEY_STORE_PASSWORD }}
-          ANDROID_KEY_STORE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_STORE_ALIAS }}
-          ANDROID_KEY_STORE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_STORE_PASSWORD }}
         with:
-          arguments: bundle${{ matrix.name }} --scan
-          build-scan-publish: true
-          build-scan-terms-of-service-url: https://gradle.com/terms-of-service
-          build-scan-terms-of-service-agree: "yes"
-          cache-disabled: true
+          arguments: assembleDebug --stacktrace
 
-      - name: Terminate lingering processes
-        continue-on-error: true
-        run: |
-          pkill -9 java || true
-          pkill -9 gradle || true
-
-      - name: Upload build artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.name }}
-          path: app/build/outputs/bundle/*/*
-
-  # TODO: Test on Firebase Test Lab
-
-  # TODO: Upload to Google Play Store as draft/internal testing release via Fastlane
-
-  release:
-    name: Release
-    runs-on: ubuntu-22.04
-    needs: build
-    if: ${{ github.event_name == 'push' && github.ref_type == 'tag' }}
-    permissions:
-      contents: write
-    steps:
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: Release
-          path: artifact
-
-      - name: Create draft release
-        uses: softprops/action-gh-release@v1
-        with:
-          draft: true
-          tag_name: ${{ github.ref_name }}
-          files: artifact/release/*.aab
-          token: ${{ secrets.GITHUB_TOKEN }}
+          name: location-spoofer-arm64-v8a-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
