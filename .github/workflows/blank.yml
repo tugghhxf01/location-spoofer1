@@ -1,3 +1,4 @@
+ 
 name: Build Android APK
 
 on:
@@ -12,43 +13,21 @@ permissions:
 
 jobs:
   build:
-    name: Build Debug APK
-    runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    name: Build APK
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      # The old android-actions/setup-android action fails because it asks
-      # sdkmanager to install the removed legacy "tools" package.
-      - name: Install required Android SDK packages
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Could not find Android sdkmanager"
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" --install \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "ndk;26.1.10909125"
-
-      - name: Configure non-secret build properties
-        run: |
-          # A placeholder lets the Maps secrets plugin complete the build.
-          # Maps features need a real API key at runtime.
-          echo "GOOGLE_MAPS_API_KEY=BUILD_ONLY_PLACEHOLDER" > local.properties
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -56,12 +35,13 @@ jobs:
       - name: Build Debug APK
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon clean assembleDebug --stacktrace
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Location-Spoofer-debug-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: Location-Spoofer-APK
+          path: |
+            **/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
