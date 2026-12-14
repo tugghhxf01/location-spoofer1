@@ -2,15 +2,15 @@ name: Build arm64-v8a APK
 
 on:
   push:
+    branches:
+      - '**'
     paths:
-      - 'app/**/*'
-      - 'gradle/**/*'
+      - 'app/**'
+      - 'gradle/**'
       - '*.kts'
       - '*.gradle'
       - '*.properties'
-      - '.github/workflows/*.yml'
-    branches:
-      - '**'
+      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
 jobs:
@@ -33,7 +33,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
 
       - name: Create CI local.properties
-        run: touch local.properties
+        run: |
+          printf '%s\n' 'GOOGLE_MAPS_API_KEY=CI_BUILD_ONLY_PLACEHOLDER' > local.properties
 
       - name: Build APK
         run: ./gradlew assembleDebug --stacktrace
